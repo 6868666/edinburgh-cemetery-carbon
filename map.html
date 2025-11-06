@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+Edinburgh Cemetery Green Space Carbon Storage Research Interactive Website
+Features:
+1. Click green space icons to display Google Maps satellite images of the area
+2. Currently using simulated images for demonstration
+3. To use real Google Maps images, in the getCemeteryImage function:
+   - Apply for Google Maps Static API key
+   - Uncomment real API code
+   - Replace YOUR_GOOGLE_MAPS_API_KEY with your key
+-->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edinburgh Cemetery Green Space Carbon Storage Research - Interactive Geographic Information System</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+         :root {
+            --primary-green: #1e5631;
+            --secondary-green: #2d6a3e;
+            --accent-green: #4ade80;
+            --light-green: #dcfce7;
+            --forest-green: #166534;
+            --sage-green: #84cc16;
+            --emerald: #10b981;
+            --mint: #6ee7b7;
+            --success: #22c55e;
+            --warning: #eab308;
+            --error: #ef4444;
+            --neutral-50: #fafafa;
+            --neutral-100: #f5f5f5;
+            --neutral-200: #e5e5e5;
+            --neutral-300: #d4d4d4;
+            --neutral-400: #a3a3a3;
+            --neutral-500: #737373;
+            --neutral-600: #525252;
+            --neutral-700: #404040;
+            --neutral-800: #262626;
+            --neutral-900: #171717;
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #ecfccb 0%, #d9f99d 25%, #bef264 50%, #a3e635 75%, #84cc16 100%);
+            background-attachment: fixed;
+            overflow: hidden;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--neutral-700);
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 20%, rgba(34, 197, 94, 0.1) 0%, transparent 25%), radial-gradient(circle at 80% 80%, rgba(132, 204, 22, 0.1) 0%, transparent 25%), radial-gradient(circle at 40% 60%, rgba(16, 185, 129, 0.08) 0%, transparent 25%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        /* Header */
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--secondary-green) 50%, var(--forest-green) 100%);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            color: white;
+            padding: 20px 32px;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            position: relative;
+            overflow: hidden;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(132, 204, 22, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .header h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 28px;
+            font-weight: 600;
+            margin: 0;
+            background: linear-gradient(135deg, #ffffff 0%, #dcfce7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+            margin: 8px 0 0 0;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.85);
+        }
+        /* Main container */
+        
+        .container {
+            display: flex;
+            height: calc(100vh - 80px);
+            gap: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+            min-height: calc(100vh - 80px);
+            overflow: hidden;
+        }
+        /* Sidebar */
+        
+        .sidebar {
+            width: 380px;
+            min-width: 350px;
+            max-width: 400px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: var(--shadow-xl);
+            overflow-y: auto;
+            overflow-x: hidden;
+            z-index: 999;
+            position: relative;
+            height: 100%;
+            box-sizing: border-box;
+        }
+        
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(220, 252, 231, 0.1) 100%);
+            pointer-events: none;
+        }
+        
+        .sidebar-section {
+            border-bottom: 1px solid rgba(229, 231, 235, 0.6);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .sidebar-section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-header {
+            background: linear-gradient(135deg, rgba(30, 86, 49, 0.05) 0%, rgba(45, 106, 62, 0.05) 100%);
+            padding: 20px 24px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--primary-green);
+            border-bottom: 1px solid rgba(220, 252, 231, 0.8);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .section-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(132, 204, 22, 0.1), transparent);
+            transition: left 0.6s ease;
+        }
+        
+        .section-header:hover::before {
+            left: 100%;
+        }
+        
+        .section-header:hover {
+            background: linear-gradient(135deg, rgba(30, 86, 49, 0.1) 0%, rgba(45, 106, 62, 0.1) 100%);
+            transform: translateY(-1px);
+        }
+        
+        .section-header i {
+            margin-right: 12px;
+            color: var(--accent-green);
+            font-size: 18px;
+        }
+        
+        .section-content {
+            padding: 24px;
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .layer-control {
+            margin-bottom: 20px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(220, 252, 231, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .layer-control:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(220, 252, 231, 0.5);
+        }
+        
+        .layer-control label {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            cursor: pointer;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            transition: color 0.3s ease;
+        }
+        
+        .layer-control label:hover {
+            color: var(--primary-green);
+        }
+        
+        .layer-control input[type="checkbox"] {
+            margin-right: 12px;
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-green);
+            cursor: pointer;
+        }
+        
+        .layer-control input[type="range"] {
+            width: 100%;
+            height: 6px;
+            margin-top: 8px;
+            background: rgba(156, 163, 175, 0.3);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .layer-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--accent-green) 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(30, 86, 49, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .layer-control input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(30, 86, 49, 0.4);
+        }
+        
+        .layer-control input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--accent-green) 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(30, 86, 49, 0.3);
+        }
+        /* Map container */
+        
+        .map-container {
+            flex: 1;
+            position: relative;
+            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid rgba(229, 231, 235, 0.8);
+            min-height: 500px;
+            height: 100%;
+            box-sizing: border-box;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+            border-radius: 20px;
+            min-height: 500px;
+        }
+        /* Statistics panel */
+        
+        .stats-panel {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: var(--shadow-xl);
+            padding: 24px;
+            width: 320px;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+        
+        .stats-panel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stats-panel h3 {
+            color: var(--primary-green);
+            margin-bottom: 20px;
+            font-size: 20px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            text-align: center;
+            padding-bottom: 12px;
+            border-bottom: 2px solid rgba(220, 252, 231, 0.6);
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            border: 1px solid rgba(220, 252, 231, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .stat-item:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(220, 252, 231, 0.6);
+            transform: translateX(4px);
+        }
+        
+        .stat-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .stat-label {
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+        }
+        
+        .stat-value {
+            font-weight: 600;
+            color: var(--primary-green);
+            font-family: 'Poppins', sans-serif;
+            font-size: 16px;
+        }
+        /* Cemetery marker styles */
+        
+        .cemetery-marker {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--secondary-green) 100%);
+            color: white;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            box-shadow: 0 4px 20px rgba(30, 86, 49, 0.4), 0 0 0 0 rgba(74, 222, 128, 0.4);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .cemetery-marker::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            background: linear-gradient(135deg, var(--accent-green) 0%, #84cc16 100%);
+            border-radius: 50%;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .cemetery-marker:hover {
+            transform: scale(1.3);
+            box-shadow: 0 8px 30px rgba(30, 86, 49, 0.6), 0 0 0 10px rgba(74, 222, 128, 0.2);
+            animation: pulse 2s infinite;
+        }
+        
+        .cemetery-marker:hover::before {
+            opacity: 1;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 8px 30px rgba(30, 86, 49, 0.6), 0 0 0 0 rgba(74, 222, 128, 0.7);
+            }
+            70% {
+                box-shadow: 0 8px 30px rgba(30, 86, 49, 0.6), 0 0 0 10px rgba(74, 222, 128, 0);
+            }
+            100% {
+                box-shadow: 0 8px 30px rgba(30, 86, 49, 0.6), 0 0 0 0 rgba(74, 222, 128, 0);
+            }
+        }
+        /* Popup styles */
+        
+        .custom-popup {
+            max-width: 320px;
+            min-width: 300px;
+            font-size: 13px;
+        }
+        
+        .popup-header {
+            background: #2d5a27;
+            color: white;
+            padding: 10px 12px;
+            margin: -10px -10px 10px -10px;
+            border-radius: 5px 5px 0 0;
+        }
+        
+        .popup-header h4 {
+            margin: 0;
+            font-size: 16px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .popup-content {
+            padding: 0 3px;
+        }
+        
+        .area-image img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            margin-bottom: 8px;
+        }
+        
+        .area-image img:hover {
+            transform: scale(1.01);
+            transition: transform 0.3s ease;
+        }
+        
+        .image-placeholder {
+            width: 100%;
+            height: 100px;
+            background: linear-gradient(135deg, #4CAF50, #81C784);
+            border-radius: 5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin: 8px 0;
+        }
+        
+        .data-item {
+            background: #f8f9fa;
+            padding: 6px 8px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .data-label {
+            font-size: 10px;
+            color: #666;
+            margin-bottom: 3px;
+        }
+        
+        .data-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: #2d5a27;
+            line-height: 1.2;
+        }
+        
+        .view-details-btn {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--secondary-green) 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 12px rgba(30, 86, 49, 0.2);
+        }
+        
+        .view-details-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.6s ease;
+        }
+        
+        .view-details-btn:hover::before {
+            left: 100%;
+        }
+        
+        .view-details-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(30, 86, 49, 0.3);
+        }
+        
+        .view-details-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 12px rgba(30, 86, 49, 0.2);
+        }
+        /* Chart container */
+        
+        .chart-container {
+            margin-top: 15px;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        /* Modal styles */
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 1000px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #2d5a27, #4a7c59);
+            color: white;
+            padding: 20px;
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            font-size: 24px;
+        }
+        
+        .close {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+        
+        .close:hover {
+            opacity: 0.7;
+        }
+        
+        .modal-body {
+            padding: 30px;
+        }
+        
+        .detail-section {
+            margin-bottom: 30px;
+        }
+        
+        .detail-section h3 {
+            color: #2d5a27;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        /* Responsive design */
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                position: absolute;
+                left: -350px;
+                z-index: 1001;
+                transition: left 0.3s ease;
+            }
+            .sidebar.open {
+                left: 0;
+            }
+            .stats-panel {
+                position: relative;
+                width: 100%;
+                margin: 10px;
+                right: auto;
+                top: auto;
+            }
+            .container {
+                flex-direction: column;
+            }
+        }
+        /* Loading spinner */
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2d5a27;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        /* Legend */
+        
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-top: 15px;
+        }
+        
+        .legend h4 {
+            margin-bottom: 10px;
+            color: #2d5a27;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        /* Legend content switching */
+        
+        .legend-content {
+            transition: all 0.3s ease;
+        }
+        
+        .legend-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        /* Legend selector styling */
+        
+        #legend-type {
+            transition: border-color 0.3s ease;
+        }
+        
+        #legend-type:focus {
+            outline: none;
+            border-color: #2d5a27;
+            box-shadow: 0 0 0 3px rgba(45, 90, 39, 0.1);
+        }
+        
+        #legend-type:hover {
+            border-color: #2d5a27;
+        }
+        /* Enhanced legend items */
+        
+        .legend-item {
+            transition: all 0.2s ease;
+            padding: 5px;
+            border-radius: 3px;
+        }
+        
+        .legend-item:hover {
+            background: rgba(74, 124, 89, 0.1);
+            transform: translateX(5px);
+        }
+        
+        .legend h4 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        /* Responsive Design */
+        
+        @media screen and (max-width: 1400px) {
+            .sidebar {
+                width: 350px;
+                min-width: 320px;
+            }
+            .container {
+                gap: 15px;
+                padding: 15px;
+            }
+        }
+        
+        @media screen and (max-width: 1200px) {
+            .sidebar {
+                width: 320px;
+                min-width: 300px;
+            }
+            .header h1 {
+                font-size: 24px;
+            }
+            .header p {
+                font-size: 14px;
+            }
+        }
+        
+        @media screen and (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+                min-height: calc(100vh - 80px);
+                overflow-y: auto;
+            }
+            .sidebar {
+                width: 100%;
+                max-width: none;
+                height: auto;
+                min-height: 300px;
+                overflow-y: visible;
+            }
+            .map-container {
+                height: 60vh;
+                min-height: 400px;
+            }
+            #map {
+                min-height: 400px;
+            }
+        }
+        
+        @media screen and (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+            }
+            .container {
+                padding: 10px;
+                gap: 10px;
+            }
+            .stats-panel {
+                position: relative;
+                top: auto;
+                right: auto;
+                width: 100%;
+                margin-bottom: 15px;
+            }
+        }
+        /* High DPI and Zoom Adjustments */
+        
+        @media screen and (min-resolution: 192dpi),
+        screen and (min-resolution: 2dppx) {
+            body {
+                font-size: 15px;
+            }
+            .header h1 {
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1><i class="fas fa-tree"></i> Edinburgh Cemetery Green Space Carbon Storage Research System</h1>
+                <p>Comprehensive Analysis Platform Based on DSM, DTM, LiDAR and Sentinel-2 Data</p>
+            </div>
+            <button onclick="openLayerDemo()" style="
+                background: rgba(255,255,255,0.2);
+                color: white;
+                border: 2px solid rgba(255,255,255,0.5);
+                padding: 10px 15px;
+                border-radius: 25px;
+                cursor: pointer;
+                font-size: 14px;
+                transition: all 0.3s ease;
+                backdrop-filter: blur(10px);
+            " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                <i class="fas fa-question-circle"></i> Layer Information
+            </button>
+        </div>
+    </header>
+
+    <!-- Main container -->
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Layer Control Section -->
+            <div class="sidebar-section">
+                <div class="section-header">
+                    <span><i class="fas fa-layer-group"></i> Layer Control</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="section-content">
+                    <!-- Layer Help Button -->
+                    <button class="view-details-btn" onclick="openLayerDemo()" style="margin-bottom: 15px; background: #4a7c59;">
+                        <i class="fas fa-info-circle"></i> View Layer Effect Explanation
+                    </button>
+
+                    <div class="layer-control">
+                        <label>
+                            <input type="checkbox" id="dsm-layer" checked>
+                            <span>Digital Surface Model (DSM)</span>
+                        </label>
+                        <input type="range" id="dsm-opacity" min="0" max="1" step="0.1" value="0.7">
+                    </div>
+
+                    <div class="layer-control">
+                        <label>
+                            <input type="checkbox" id="dtm-layer">
+                            <span>Digital Terrain Model (DTM)</span>
+                        </label>
+                        <input type="range" id="dtm-opacity" min="0" max="1" step="0.1" value="0.7">
+                    </div>
+
+                    <div class="layer-control">
+                        <label>
+                            <input type="checkbox" id="vegetation-layer" checked>
+                            <span>Vegetation Cover (Sentinel-2 NDVI)</span>
+                        </label>
+                        <input type="range" id="vegetation-opacity" min="0" max="1" step="0.1" value="0.6">
+                    </div>
+
+                    <div class="layer-control">
+                        <label>
+                            <input type="checkbox" id="carbon-layer" checked>
+                            <span>Carbon Storage Density</span>
+                        </label>
+                        <input type="range" id="carbon-opacity" min="0" max="1" step="0.1" value="0.8">
+                    </div>
+
+                    <div class="layer-control">
+                        <label>
+                            <input type="checkbox" id="cemetery-layer" checked>
+                            <span>Cemetery Boundaries (Shapefile)</span>
+                        </label>
+                    </div>
+
+                    <!-- Layer Information -->
+                    <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 5px; font-size: 12px;">
+                        <h4 style="margin: 0 0 10px 0; color: #2d5a27;">Layer Information</h4>
+                        <p><strong>DSM:</strong> Surface model including building and tree heights</p>
+                        <p><strong>DTM:</strong> True terrain height with surface cover removed</p>
+                        <p><strong>NDVI:</strong> Vegetation health and density index (0-1)</p>
+                        <p><strong>Carbon Density:</strong> Carbon storage distribution based on biomass estimation</p>
+                        <p><strong>Boundaries:</strong> Precise cemetery boundaries imported from GIS data</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Tools Section -->
+            <div class="sidebar-section">
+                <div class="section-header">
+                    <span><i class="fas fa-chart-line"></i> Analysis Tools</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="section-content">
+                    <button class="view-details-btn" onclick="generateReport()">
+                        <i class="fas fa-file-chart"></i> Generate Comprehensive Report
+                    </button>
+                    <button class="view-details-btn" onclick="exportData()" style="margin-top: 10px;">
+                        <i class="fas fa-download"></i> Export Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistics Section -->
+            <div class="sidebar-section">
+                <div class="section-header">
+                    <span><i class="fas fa-calculator"></i> Statistics</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="section-content">
+                    <div class="stat-item">
+                        <span class="stat-label">Monitored Cemeteries</span>
+                        <span class="stat-value" id="cemetery-count">12</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Area</span>
+                        <span class="stat-value" id="total-area">145.6 hectares</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Carbon Storage</span>
+                        <span class="stat-value" id="total-carbon">3,247 tons C</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Average Carbon Density</span>
+                        <span class="stat-value" id="avg-density">22.3 tons C/hectare</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legend Section -->
+            <div class="sidebar-section">
+                <div class="section-header">
+                    <span><i class="fas fa-palette"></i> Legend</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="section-content">
+                    <!-- Legend Type Selector -->
+                    <div style="margin-bottom: 15px;">
+                        <label for="legend-type" style="font-weight: 600; color: #2d5a27; margin-bottom: 8px; display: block;">
+                            <i class="fas fa-chart-bar"></i> Select Legend Type:
+                        </label>
+                        <select id="legend-type" onchange="switchLegend(this.value)" style="
+                            width: 100%;
+                            padding: 8px 12px;
+                            border: 2px solid #4a7c59;
+                            border-radius: 5px;
+                            background: white;
+                            font-size: 14px;
+                            color: #2d5a27;
+                            cursor: pointer;
+                        ">
+                            <option value="carbon-density">Carbon Storage Density (tons C/hectare)</option>
+                            <option value="carbon-benefit">Carbon Benefits (CO₂ equivalent/year)</option>
+                            <option value="biomass">Biomass (tons/hectare)</option>
+                            <option value="tree-height">Average Tree Height (meters)</option>
+                        </select>
+                    </div>
+
+                    <!-- Dynamic Legend Container -->
+                    <div class="legend" id="dynamic-legend">
+                        <!-- Default display carbon storage density legend -->
+                        <div id="legend-carbon-density" class="legend-content active">
+                            <h4><i class="fas fa-leaf"></i> Carbon Storage Density (tons C/hectare)</h4>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #d32f2f;"></div>
+                                <span>0-10 (Low) - Needs planting</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #f57c00;"></div>
+                                <span>10-20 (Low-Medium) - Can be optimized</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #fbc02d;"></div>
+                                <span>20-30 (Medium) - Good</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #689f38;"></div>
+                                <span>30-40 (High-Medium) - Excellent</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #2e7d32;"></div>
+                                <span>40+ (High) - Outstanding</span>
+                            </div>
+                        </div>
+
+                        <!-- Carbon Benefits Legend -->
+                        <div id="legend-carbon-benefit" class="legend-content" style="display: none;">
+                            <h4><i class="fas fa-recycle"></i> Carbon Benefits (CO₂ equivalent/year)</h4>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #b71c1c;"></div>
+                                <span>0-50 tons - Low benefit</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #e65100;"></div>
+                                <span>50-100 tons - Low-medium benefit</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #f57f17;"></div>
+                                <span>100-200 tons - Medium benefit</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #558b2f;"></div>
+                                <span>200-300 tons - High benefit</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #1b5e20;"></div>
+                                <span>300+ tons - Very high benefit</span>
+                            </div>
+                        </div>
+
+                        <!-- Biomass Legend -->
+                        <div id="legend-biomass" class="legend-content" style="display: none;">
+                            <h4><i class="fas fa-tree"></i> Biomass (tons/hectare)</h4>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #8d6e63;"></div>
+                                <span>0-20 tons - Sparse</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #6d4c41;"></div>
+                                <span>20-50 tons - Medium sparse</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #5d4037;"></div>
+                                <span>50-100 tons - Medium density</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #4e342e;"></div>
+                                <span>100-150 tons - High density</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #3e2723;"></div>
+                                <span>150+ tons - Very high density</span>
+                            </div>
+                        </div>
+
+                        <!-- Average Tree Height Legend -->
+                        <div id="legend-tree-height" class="legend-content" style="display: none;">
+                            <h4><i class="fas fa-ruler-vertical"></i> Average Tree Height (meters)</h4>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #ffecb3;"></div>
+                                <span>0-5m - Young trees/shrubs</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #ffc107;"></div>
+                                <span>5-10m - Medium trees</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #ff8f00;"></div>
+                                <span>10-15m - Mature trees</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #e65100;"></div>
+                                <span>15-20m - Large trees</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #bf360c;"></div>
+                                <span>20m+ - Ancient/giant trees</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Legend Statistics -->
+                    <div style="margin-top: 15px; padding: 12px; background: #f0f8f0; border-radius: 5px; border-left: 4px solid #4a7c59;">
+                        <div style="font-size: 12px; color: #2d5a27;">
+                            <div id="legend-stats">
+                                <strong>Current Display:</strong> Carbon storage density distribution<br>
+                                <strong>Data Source:</strong> LiDAR + Sentinel-2<br>
+                                <strong>Updated:</strong> October 2024
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map container -->
+        <div class="map-container">
+            <div id="map"></div>
+
+            <!-- Statistics panel -->
+            <div class="stats-panel">
+                <h3><i class="fas fa-info-circle"></i> Real-time Statistics</h3>
+                <div class="stat-item">
+                    <span class="stat-label">Cemeteries in View</span>
+                    <span class="stat-value" id="visible-cemeteries">8</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Carbon Storage in View</span>
+                    <span class="stat-value" id="visible-carbon">2,156 tons C</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Average Vegetation Index</span>
+                    <span class="stat-value" id="avg-ndvi">0.67</span>
+                </div>
+
+                <!-- Mini chart -->
+                <div class="chart-container">
+                    <canvas id="miniChart" width="250" height="150"></canvas>
+                </div>
+
+                <!-- Quick help link -->
+                <div style="margin-top: 15px; text-align: center;">
+                    <button onclick="openLayerDemo()" style="
+                        background: linear-gradient(135deg, #4a7c59, #2d5a27);
+                        color: white;
+                        border: none;
+                        padding: 8px 12px;
+                        border-radius: 15px;
+                        cursor: pointer;
+                        font-size: 12px;
+                        transition: transform 0.2s ease;
+                    " onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <i class="fas fa-lightbulb"></i> Learn Layer Meanings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for detailed cemetery information -->
+    <div id="cemeteryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-cemetery-name">Cemetery Detailed Information</h2>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="detail-section">
+                    <h3><i class="fas fa-map"></i> Basic Information</h3>
+                    <div class="data-grid">
+                        <div class="data-item">
+                            <div class="data-label">Area</div>
+                            <div class="data-value" id="detail-area">--</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Established Year</div>
+                            <div class="data-value" id="detail-year">--</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Elevation Range</div>
+                            <div class="data-value" id="detail-elevation">--</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Slope</div>
+                            <div class="data-value" id="detail-slope">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3><i class="fas fa-leaf"></i> Vegetation & Carbon Storage Analysis</h3>
+                    <div class="data-grid">
+                        <div class="data-item">
+                            <div class="data-label">Total Carbon Storage</div>
+                            <div class="data-value" id="detail-total-carbon">--</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Carbon Storage Density</div>
+                            <div class="data-value" id="detail-carbon-density">--</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">NDVI Index</div>
+                            <div class="data-value" id="detail-ndvi">--</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Tree Coverage</div>
+                            <div class="data-value" id="detail-tree-cover">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3><i class="fas fa-seedling"></i> Management Recommendations</h3>
+                    <div id="management-suggestions">
+                        <p>Loading management recommendations...</p>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3><i class="fas fa-chart-bar"></i> Detailed Analysis Chart</h3>
+                    <canvas id="detailChart" width="600" height="400"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Global variables
+        let map;
+        let layerGroups = {};
+        let cemeteryData = [];
+
+        // Initialize the map
+        function initMap() {
+            console.log("Initializing map...");
+
+            try {
+                // Create map centered on Edinburgh
+                map = L.map('map').setView([55.9533, -3.1883], 11);
+                console.log("Map container created successfully");
+
+                // Try multiple tile layer sources
+                const tileLayers = [{
+                    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    attribution: '© OpenStreetMap contributors'
+                }, {
+                    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    attribution: '© OpenStreetMap contributors'
+                }, {
+                    url: 'https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png',
+                    attribution: '© CartoDB'
+                }];
+
+                // Try to add the first available tile layer
+                let tileLayerAdded = false;
+                for (let i = 0; i < tileLayers.length && !tileLayerAdded; i++) {
+                    try {
+                        const tileLayer = L.tileLayer(tileLayers[i].url, {
+                            attribution: tileLayers[i].attribution,
+                            maxZoom: 18,
+                            timeout: 5000
+                        });
+
+                        tileLayer.addTo(map);
+                        console.log(`Tile layer ${i + 1} loaded successfully`);
+                        tileLayerAdded = true;
+                    } catch (error) {
+                        console.log(`Tile layer ${i + 1} failed to load, trying next one`);
+                    }
+                }
+
+                // If no tile layer works, create a simple colored background
+                if (!tileLayerAdded) {
+                    console.log("All tile layers failed to load, using simple background");
+                    map.getContainer().style.backgroundColor = '#a8d8a8';
+                }
+
+                // Initialize layer groups
+                layerGroups.dsm = L.layerGroup().addTo(map);
+                layerGroups.dtm = L.layerGroup();
+                layerGroups.vegetation = L.layerGroup().addTo(map);
+                layerGroups.carbon = L.layerGroup().addTo(map);
+                layerGroups.cemetery = L.layerGroup().addTo(map);
+                console.log("Layer groups initialized successfully");
+
+                // Add sample data
+                addSampleData();
+
+                // Setup layer controls
+                setupLayerControls();
+
+                // Initialize charts
+                initMiniChart();
+
+            } catch (error) {
+                console.error("Map initialization failed:", error);
+                // Fallback: create a simple visual map
+                createSimpleMap();
+                return;
+            }
+        }
+
+        // Fallback simple map function
+        function createSimpleMap() {
+            console.log("Creating simple map...");
+            const mapContainer = document.getElementById('map');
+            mapContainer.innerHTML = `
+                <div style="
+                    width: 100%; 
+                    height: 100%; 
+                    background: linear-gradient(135deg, #87ceeb 0%, #98fb98 100%);
+                    position: relative;
+                    overflow: hidden;
+                ">
+                    <div style="
+                        position: absolute;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        text-align: center;
+                        color: #2d5a27;
+                        font-size: 18px;
+                        font-weight: bold;
+                    ">
+                        <i class="fas fa-map-marker-alt" style="font-size: 24px; margin-bottom: 10px;"></i><br>
+                        爱丁堡地区地图<br>
+                        <small style="font-size: 14px; font-weight: normal;">墓地碳存储研究区域</small>
+                    </div>
+                    <!-- 模拟的墓地位置点 -->
+                    <div class="simple-marker" style="position: absolute; top: 45%; left: 48%; width: 12px; height: 12px; background: #d32f2f; border-radius: 50%; cursor: pointer;" title="Dean Cemetery"></div>
+                    <div class="simple-marker" style="position: absolute; top: 55%; left: 52%; width: 12px; height: 12px; background: #f57c00; border-radius: 50%; cursor: pointer;" title="Greyfriars Kirkyard"></div>
+                    <div class="simple-marker" style="position: absolute; top: 40%; left: 50%; width: 12px; height: 12px; background: #fbc02d; border-radius: 50%; cursor: pointer;" title="Warriston Cemetery"></div>
+                    <div class="simple-marker" style="position: absolute; top: 60%; left: 48%; width: 12px; height: 12px; background: #689f38; border-radius: 50%; cursor: pointer;" title="Newington Cemetery"></div>
+                    <div class="simple-marker" style="position: absolute; top: 50%; left: 45%; width: 12px; height: 12px; background: #2e7d32; border-radius: 50%; cursor: pointer;" title="Rosebank Cemetery"></div>
+                </div>
+            `;
+
+            // Add click events to simple markers
+            const markers = mapContainer.querySelectorAll('.simple-marker');
+            markers.forEach((marker, index) => {
+                marker.addEventListener('click', function() {
+                    showCemeteryDetails(index);
+                });
+            });
+
+            // Initialize charts anyway
+            initMiniChart();
+        }
+
+        // Sample cemetery data for Edinburgh
+        function addSampleData() {
+            cemeteryData = [{
+                name: "Dean Cemetery",
+                lat: 55.9548,
+                lng: -3.2201,
+                area: 12.5,
+                year: 1845,
+                carbonStorage: 285.6,
+                carbonDensity: 22.8,
+                carbonBenefit: 142.8,
+                biomass: 156.3,
+                avgTreeHeight: 15.2,
+                ndvi: 0.72,
+                treeCover: 68,
+                elevation: "85-95m",
+                slope: "2-8°"
+            }, {
+                name: "Greyfriars Kirkyard",
+                lat: 55.9467,
+                lng: -3.1914,
+                area: 2.1,
+                year: 1562,
+                carbonStorage: 38.4,
+                carbonDensity: 18.3,
+                carbonBenefit: 76.8,
+                biomass: 89.2,
+                avgTreeHeight: 8.5,
+                ndvi: 0.58,
+                treeCover: 45,
+                elevation: "95-105m",
+                slope: "1-5°"
+            }, {
+                name: "Warriston Cemetery",
+                lat: 55.9651,
+                lng: -3.1853,
+                area: 8.7,
+                year: 1843,
+                carbonStorage: 198.2,
+                carbonDensity: 22.8,
+                carbonBenefit: 198.2,
+                biomass: 142.6,
+                avgTreeHeight: 14.8,
+                ndvi: 0.69,
+                treeCover: 62,
+                elevation: "45-55m",
+                slope: "1-4°"
+            }, {
+                name: "Newington Cemetery",
+                lat: 55.9365,
+                lng: -3.1656,
+                area: 3.8,
+                year: 1846,
+                carbonStorage: 76.5,
+                carbonDensity: 20.1,
+                carbonBenefit: 114.8,
+                biomass: 102.3,
+                avgTreeHeight: 11.2,
+                ndvi: 0.64,
+                treeCover: 55,
+                elevation: "75-85m",
+                slope: "2-6°"
+            }];
+
+            // Add cemetery markers
+            cemeteryData.forEach((cemetery, index) => {
+                addCemeteryMarker(cemetery, index);
+            });
+
+            // Add sample overlay layers
+            addSampleOverlays();
+        }
+
+        // ===========================================
+        // 谷歌地图API配置区域
+        // ===========================================
+
+        // 第1步：在这里填入您的Google Maps API密钥
+        // 获取步骤：https://console.cloud.google.com/apis/library/static-maps-backend.googleapis.com
+        const GOOGLE_MAPS_API_KEY = "AIzaSyBwx19vEwselw3JE1KmtewS93Ab4fwVSbc"; // Google Maps API密钥已配置
+
+        // 第2步：如果您有API密钥，请将下面的USE_GOOGLE_MAPS改为true
+        const USE_GOOGLE_MAPS = true; // 已启用真实谷歌地图
+
+        // Get cemetery area image using reliable free service
+        function getCemeteryImage(cemeteryName) {
+            // 获取墓地的坐标信息
+            const cemetery = cemeteryData.find(c => c.name === cemeteryName);
+            if (!cemetery) {
+                return "https://via.placeholder.com/350x200/4a7c59/ffffff?text=Map+Loading...";
+            }
+
+            // 使用可靠的地图服务 - OpenStreetMap瓦片
+            // 这个方法更稳定，直接使用OSM瓦片服务
+            const zoom = 15;
+            const tileX = Math.floor((cemetery.lng + 180) / 360 * Math.pow(2, zoom));
+            const tileY = Math.floor((1 - Math.log(Math.tan(cemetery.lat * Math.PI / 180) + 1 / Math.cos(cemetery.lat * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, zoom));
+
+            // 使用OSM瓦片URL
+            const osmTileUrl = `https://tile.openstreetmap.org/${zoom}/${tileX}/${tileY}.png`;
+
+            console.log("Using OSM Tile:", osmTileUrl);
+            return osmTileUrl;
+        } // Add cemetery marker to map
+        function addCemeteryMarker(cemetery, index) {
+            const marker = L.marker([cemetery.lat, cemetery.lng], {
+                icon: L.divIcon({
+                    className: 'cemetery-marker',
+                    html: `<i class="fas fa-tree"></i>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                })
+            });
+
+            // Create popup content with area image
+            const popupContent = `
+                <div class="custom-popup">
+                    <div class="popup-header">
+                        <h4>${cemetery.name}</h4>
+                    </div>
+                    <div class="popup-content">
+                        <div class="area-image">
+                            <img src="${getCemeteryImage(cemetery.name)}" alt="${cemetery.name} 区域图片" 
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                            <div class="image-placeholder" style="display: none;">
+                                <i class="fas fa-map-marker-alt"></i><br>
+                                地图加载中...
+                            </div>
+                        </div>
+                        <div class="data-grid">
+                            <div class="data-item">
+                                <div class="data-label">Area</div>
+                                <div class="data-value">${cemetery.area} hectares</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="data-label">Carbon Storage</div>
+                                <div class="data-value">${cemetery.carbonStorage} tons C</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="data-label">Carbon Density</div>
+                                <div class="data-value">${cemetery.carbonDensity} tons C/hectare</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="data-label">NDVI Index</div>
+                                <div class="data-value">${cemetery.ndvi}</div>
+                            </div>
+                        </div>
+                        <button class="view-details-btn" onclick="showCemeteryDetails(${index})">
+                            View Details
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            marker.bindPopup(popupContent);
+            layerGroups.cemetery.addLayer(marker);
+        }
+
+        // Add sample overlay layers (simulating raster data)
+        function addSampleOverlays() {
+            // 1. DSM (Digital Surface Model) - 数字表面模型
+            // 模拟不同高度的区域，展示建筑物和树木的高度
+            const dsmAreas = [{
+                bounds: [
+                    [55.9400, -3.2000],
+                    [55.9500, -3.1800]
+                ],
+                height: "高程区域 (80-120m)",
+                color: "#8B4513",
+                opacity: 0.7
+            }, {
+                bounds: [
+                    [55.9300, -3.2200],
+                    [55.9400, -3.2000]
+                ],
+                height: "中等高程 (60-80m)",
+                color: "#A0522D",
+                opacity: 0.6
+            }, {
+                bounds: [
+                    [55.9500, -3.1800],
+                    [55.9600, -3.1600]
+                ],
+                height: "低地区域 (40-60m)",
+                color: "#DEB887",
+                opacity: 0.5
+            }];
+
+            dsmAreas.forEach(area => {
+                const overlay = L.rectangle(area.bounds, {
+                    color: area.color,
+                    weight: 2,
+                    opacity: area.opacity,
+                    fillOpacity: 0.4
+                }).bindPopup(`<b>DSM数据</b><br>${area.height}`);
+                layerGroups.dsm.addLayer(overlay);
+            });
+
+            // 2. DTM (Digital Terrain Model) - 数字地形模型  
+            // 显示去除建筑物和植被后的真实地形
+            const dtmContours = [{
+                bounds: [
+                    [55.9350, -3.2100],
+                    [55.9450, -3.1900]
+                ],
+                elevation: "地面高程 50m",
+                color: "#654321"
+            }, {
+                bounds: [
+                    [55.9450, -3.1900],
+                    [55.9550, -3.1700]
+                ],
+                elevation: "地面高程 70m",
+                color: "#8B7355"
+            }, {
+                bounds: [
+                    [55.9250, -3.2300],
+                    [55.9350, -3.2100]
+                ],
+                elevation: "地面高程 90m",
+                color: "#A0522D"
+            }];
+
+            dtmContours.forEach(contour => {
+                const overlay = L.rectangle(contour.bounds, {
+                    color: contour.color,
+                    weight: 1,
+                    opacity: 0.8,
+                    fillOpacity: 0.2,
+                    dashArray: "5, 5"
+                }).bindPopup(`<b>DTM数据</b><br>${contour.elevation}`);
+                layerGroups.dtm.addLayer(overlay);
+            });
+
+            // 3. Sentinel-2 NDVI 植被覆盖
+            // 不同植被密度的区域，用绿色渐变表示
+            const vegetationAreas = [{
+                bounds: [
+                    [55.9400, -3.2000],
+                    [55.9500, -3.1900]
+                ],
+                ndvi: "NDVI: 0.8-1.0 (茂密森林)",
+                color: "#006400"
+            }, {
+                bounds: [
+                    [55.9300, -3.2100],
+                    [55.9400, -3.2000]
+                ],
+                ndvi: "NDVI: 0.6-0.8 (密集植被)",
+                color: "#228B22"
+            }, {
+                bounds: [
+                    [55.9500, -3.1900],
+                    [55.9600, -3.1800]
+                ],
+                ndvi: "NDVI: 0.4-0.6 (中等植被)",
+                color: "#32CD32"
+            }, {
+                bounds: [
+                    [55.9200, -3.2200],
+                    [55.9300, -3.2100]
+                ],
+                ndvi: "NDVI: 0.2-0.4 (稀疏植被)",
+                color: "#90EE90"
+            }];
+
+            vegetationAreas.forEach(area => {
+                const overlay = L.rectangle(area.bounds, {
+                    color: area.color,
+                    weight: 1,
+                    opacity: 0.8,
+                    fillOpacity: 0.5
+                }).bindPopup(`<b>植被指数</b><br>${area.ndvi}`);
+                layerGroups.vegetation.addLayer(overlay);
+            });
+
+            // 4. 碳存储密度热图
+            // 基于植被密度和生物量计算的碳存储分布
+            const carbonDensityAreas = [{
+                bounds: [
+                    [55.9450, -3.1950],
+                    [55.9550, -3.1850]
+                ],
+                density: "45+ 吨C/公顷 (极高)",
+                color: "#0D4F00"
+            }, {
+                bounds: [
+                    [55.9350, -3.2050],
+                    [55.9450, -3.1950]
+                ],
+                density: "30-45 吨C/公顷 (高)",
+                color: "#2E7D32"
+            }, {
+                bounds: [
+                    [55.9250, -3.2150],
+                    [55.9350, -3.2050]
+                ],
+                density: "20-30 吨C/公顷 (中等)",
+                color: "#4CAF50"
+            }, {
+                bounds: [
+                    [55.9550, -3.1850],
+                    [55.9650, -3.1750]
+                ],
+                density: "10-20 吨C/公顷 (低)",
+                color: "#8BC34A"
+            }, {
+                bounds: [
+                    [55.9150, -3.2250],
+                    [55.9250, -3.2150]
+                ],
+                density: "0-10 吨C/公顷 (极低)",
+                color: "#CDDC39"
+            }];
+
+            carbonDensityAreas.forEach(area => {
+                const overlay = L.rectangle(area.bounds, {
+                    color: area.color,
+                    weight: 2,
+                    opacity: 0.9,
+                    fillOpacity: 0.6
+                }).bindPopup(`<b>碳存储密度</b><br>${area.density}`);
+                layerGroups.carbon.addLayer(overlay);
+            });
+
+            // 5. 墓地边界 (Shapefile数据)
+            // 模拟从Shapefile导入的精确墓地边界
+            const cemeteryBoundaries = [{
+                coords: [
+                    [55.9548, -3.2201],
+                    [55.9558, -3.2201],
+                    [55.9558, -3.2181],
+                    [55.9548, -3.2181]
+                ],
+                name: "Dean Cemetery",
+                area: "12.5公顷"
+            }, {
+                coords: [
+                    [55.9467, -3.1924],
+                    [55.9472, -3.1924],
+                    [55.9472, -3.1904],
+                    [55.9467, -3.1904]
+                ],
+                name: "Greyfriars Kirkyard",
+                area: "2.1公顷"
+            }, {
+                coords: [
+                    [55.9651, -3.1863],
+                    [55.9661, -3.1863],
+                    [55.9661, -3.1843],
+                    [55.9651, -3.1843]
+                ],
+                name: "Warriston Cemetery",
+                area: "8.7公顷"
+            }];
+
+            cemeteryBoundaries.forEach(boundary => {
+                const polygon = L.polygon(boundary.coords, {
+                    color: "#8B0000",
+                    weight: 3,
+                    opacity: 1,
+                    fillOpacity: 0.1,
+                    dashArray: "10, 5"
+                }).bindPopup(`<b>墓地边界</b><br>${boundary.name}<br>面积: ${boundary.area}`);
+                layerGroups.cemetery.addLayer(polygon);
+            });
+        }
+
+        // Setup layer controls
+        function setupLayerControls() {
+            // DSM layer control
+            document.getElementById('dsm-layer').addEventListener('change', function(e) {
+                if (e.target.checked) {
+                    map.addLayer(layerGroups.dsm);
+                    updateLayerInfo('DSM图层已开启 - 显示建筑物和树木的表面高度');
+                } else {
+                    map.removeLayer(layerGroups.dsm);
+                    updateLayerInfo('DSM图层已关闭');
+                }
+            });
+
+            // DSM opacity control
+            document.getElementById('dsm-opacity').addEventListener('input', function(e) {
+                const opacity = parseFloat(e.target.value);
+                layerGroups.dsm.eachLayer(function(layer) {
+                    layer.setStyle({
+                        opacity: opacity,
+                        fillOpacity: opacity * 0.5
+                    });
+                });
+            });
+
+            // DTM layer control
+            document.getElementById('dtm-layer').addEventListener('change', function(e) {
+                if (e.target.checked) {
+                    map.addLayer(layerGroups.dtm);
+                    updateLayerInfo('DTM图层已开启 - 显示去除植被后的真实地形');
+                } else {
+                    map.removeLayer(layerGroups.dtm);
+                    updateLayerInfo('DTM图层已关闭');
+                }
+            });
+
+            // DTM opacity control
+            document.getElementById('dtm-opacity').addEventListener('input', function(e) {
+                const opacity = parseFloat(e.target.value);
+                layerGroups.dtm.eachLayer(function(layer) {
+                    layer.setStyle({
+                        opacity: opacity,
+                        fillOpacity: opacity * 0.3
+                    });
+                });
+            });
+
+            // Vegetation layer control
+            document.getElementById('vegetation-layer').addEventListener('change', function(e) {
+                if (e.target.checked) {
+                    map.addLayer(layerGroups.vegetation);
+                    updateLayerInfo('植被图层已开启 - 显示Sentinel-2 NDVI植被指数');
+                } else {
+                    map.removeLayer(layerGroups.vegetation);
+                    updateLayerInfo('植被图层已关闭');
+                }
+            });
+
+            // Vegetation opacity control
+            document.getElementById('vegetation-opacity').addEventListener('input', function(e) {
+                const opacity = parseFloat(e.target.value);
+                layerGroups.vegetation.eachLayer(function(layer) {
+                    layer.setStyle({
+                        opacity: opacity,
+                        fillOpacity: opacity * 0.6
+                    });
+                });
+            });
+
+            // Carbon layer control
+            document.getElementById('carbon-layer').addEventListener('change', function(e) {
+                if (e.target.checked) {
+                    map.addLayer(layerGroups.carbon);
+                    updateLayerInfo('碳存储图层已开启 - 显示基于激光雷达数据计算的碳密度');
+                } else {
+                    map.removeLayer(layerGroups.carbon);
+                    updateLayerInfo('碳存储图层已关闭');
+                }
+            });
+
+            // Carbon opacity control
+            document.getElementById('carbon-opacity').addEventListener('input', function(e) {
+                const opacity = parseFloat(e.target.value);
+                layerGroups.carbon.eachLayer(function(layer) {
+                    layer.setStyle({
+                        opacity: opacity,
+                        fillOpacity: opacity * 0.7
+                    });
+                });
+            });
+
+            // Cemetery layer control
+            document.getElementById('cemetery-layer').addEventListener('change', function(e) {
+                if (e.target.checked) {
+                    map.addLayer(layerGroups.cemetery);
+                    updateLayerInfo('墓地边界已开启 - 显示Shapefile数据中的精确边界');
+                } else {
+                    map.removeLayer(layerGroups.cemetery);
+                    updateLayerInfo('墓地边界已关闭');
+                }
+            });
+        }
+
+        // Update layer information
+        function updateLayerInfo(message) {
+            // Create or update info panel
+            let infoPanel = document.getElementById('layer-info-panel');
+            if (!infoPanel) {
+                infoPanel = document.createElement('div');
+                infoPanel.id = 'layer-info-panel';
+                infoPanel.style.cssText = `
+                    position: absolute;
+                    bottom: 20px;
+                    left: 20px;
+                    background: rgba(45, 90, 39, 0.9);
+                    color: white;
+                    padding: 10px 15px;
+                    border-radius: 5px;
+                    font-size: 14px;
+                    z-index: 1000;
+                    max-width: 300px;
+                    transition: opacity 0.3s ease;
+                `;
+                document.querySelector('.map-container').appendChild(infoPanel);
+            }
+
+            infoPanel.textContent = message;
+            infoPanel.style.opacity = '1';
+
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                infoPanel.style.opacity = '0';
+            }, 3000);
+        }
+
+        // Initialize mini chart
+        function initMiniChart() {
+            const ctx = document.getElementById('miniChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['High Carbon Density', 'Medium Carbon Density', 'Low Carbon Density'],
+                    datasets: [{
+                        data: [35, 45, 20],
+                        backgroundColor: ['#2E7D32', '#689F38', '#FBC02D'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Show cemetery details in modal
+        function showCemeteryDetails(index) {
+            const cemetery = cemeteryData[index];
+
+            // Update modal content
+            document.getElementById('modal-cemetery-name').textContent = cemetery.name;
+            document.getElementById('detail-area').textContent = `${cemetery.area} 公顷`;
+            document.getElementById('detail-year').textContent = cemetery.year;
+            document.getElementById('detail-elevation').textContent = cemetery.elevation;
+            document.getElementById('detail-slope').textContent = cemetery.slope;
+            document.getElementById('detail-total-carbon').textContent = `${cemetery.carbonStorage} 吨C`;
+            document.getElementById('detail-carbon-density').textContent = `${cemetery.carbonDensity} 吨C/公顷`;
+            document.getElementById('detail-ndvi').textContent = cemetery.ndvi;
+            document.getElementById('detail-tree-cover').textContent = `${cemetery.treeCover}%`;
+
+            // Generate management suggestions
+            generateManagementSuggestions(cemetery);
+
+            // Show modal
+            document.getElementById('cemeteryModal').style.display = 'block';
+
+            // Create detailed chart
+            createDetailChart(cemetery);
+        }
+
+        // Generate management suggestions
+        function generateManagementSuggestions(cemetery) {
+            let suggestions = [];
+
+            if (cemetery.carbonDensity < 20) {
+                suggestions.push("• 建议增加乔木种植，特别是本地针叶树种如苏格兰松");
+                suggestions.push("• 考虑在空旷区域建立小型树林群落");
+                suggestions.push("• 实施土壤改良措施以促进植物生长");
+            } else if (cemetery.carbonDensity < 25) {
+                suggestions.push("• 维护现有树木健康，定期修剪和病虫害防治");
+                suggestions.push("• 在适当位置补植中等乔木");
+                suggestions.push("• 加强灌木层管理以增加碳存储层次");
+            } else {
+                suggestions.push("• 维持当前优秀的植被管理水平");
+                suggestions.push("• 重点保护成熟树木，延长其生命周期");
+                suggestions.push("• 可作为其他墓地的管理示范区域");
+            }
+
+            if (cemetery.ndvi < 0.6) {
+                suggestions.push("• NDVI值较低，需要增加植被覆盖度");
+                suggestions.push("• 考虑种植适应性强的地被植物");
+            }
+
+            if (cemetery.treeCover < 60) {
+                suggestions.push("• 树木覆盖率有提升空间，建议增加树木种植");
+            }
+
+            document.getElementById('management-suggestions').innerHTML =
+                suggestions.map(s => `<p>${s}</p>`).join('');
+        }
+
+        // Create detailed chart
+        function createDetailChart(cemetery) {
+            const ctx = document.getElementById('detailChart').getContext('2d');
+
+            // Clear previous chart
+            const existingChart = Chart.getChart(ctx);
+            if (existingChart) {
+                existingChart.destroy();
+            }
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Carbon Storage Density', 'NDVI Index×100', 'Tree Coverage', 'Establishment Years/10'],
+                    datasets: [{
+                        label: cemetery.name,
+                        data: [
+                            cemetery.carbonDensity,
+                            cemetery.ndvi * 100,
+                            cemetery.treeCover,
+                            (2024 - cemetery.year) / 10
+                        ],
+                        backgroundColor: ['#2E7D32', '#4CAF50', '#66BB6A', '#81C784'],
+                        borderColor: ['#1B5E20', '#2E7D32', '#388E3C', '#4CAF50'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Generate report function
+        function generateReport() {
+            alert('正在生成综合报告... 这个功能将生成包含所有墓地碳存储分析的PDF报告。');
+        }
+
+        // Export data function
+        function exportData() {
+            alert('正在导出数据... 这个功能将导出CSV格式的所有分析数据。');
+        }
+
+        // Switch legend function
+        function switchLegend(legendType) {
+            // Hide all legend contents
+            const allLegendContents = document.querySelectorAll('.legend-content');
+            allLegendContents.forEach(content => {
+                content.style.display = 'none';
+                content.classList.remove('active');
+            });
+
+            // Show selected legend content
+            const selectedLegend = document.getElementById(`legend-${legendType}`);
+            if (selectedLegend) {
+                selectedLegend.style.display = 'block';
+                selectedLegend.classList.add('active');
+            }
+
+            // Update legend statistics
+            updateLegendStats(legendType);
+
+            // Update layer info
+            const legendNames = {
+                'carbon-density': '碳存储密度',
+                'carbon-benefit': '碳效益',
+                'biomass': '生物量',
+                'tree-height': '平均树高'
+            };
+            updateLayerInfo(`已切换至 ${legendNames[legendType]} 图例`);
+
+            // Simulate updating map layers based on legend type
+            updateMapVisualization(legendType);
+        }
+
+        // Update legend statistics
+        function updateLegendStats(legendType) {
+            const statsContainer = document.getElementById('legend-stats');
+            const statsData = {
+                'carbon-density': {
+                    display: '碳存储密度分布',
+                    source: '激光雷达 + Sentinel-2',
+                    update: '2024年10月'
+                },
+                'carbon-benefit': {
+                    display: '年度碳效益评估',
+                    source: '生物量模型 + 碳循环计算',
+                    update: '2024年11月'
+                },
+                'biomass': {
+                    display: '植被生物量分布',
+                    source: '激光雷达点云 + 生长模型',
+                    update: '2024年10月'
+                },
+                'tree-height': {
+                    display: '树木高度分层结构',
+                    source: 'DSM - DTM 差值计算',
+                    update: '2024年10月'
+                }
+            };
+
+            const data = statsData[legendType];
+            statsContainer.innerHTML = `
+                <strong>当前显示:</strong> ${data.display}<br>
+                <strong>数据源:</strong> ${data.source}<br>
+                <strong>更新:</strong> ${data.update}
+            `;
+        }
+
+        // Update map visualization based on legend type
+        function updateMapVisualization(legendType) {
+            // This function would update the actual map layers
+            // For now, we'll just simulate by updating layer opacity and colors
+
+            if (!layerGroups.carbon) return;
+
+            // Different visualization styles for different legend types
+            const visualizationStyles = {
+                'carbon-density': {
+                    colors: ['#d32f2f', '#f57c00', '#fbc02d', '#689f38', '#2e7d32'],
+                    description: '基于树木密度和年龄的碳存储计算'
+                },
+                'carbon-benefit': {
+                    colors: ['#b71c1c', '#e65100', '#f57f17', '#558b2f', '#1b5e20'],
+                    description: '年度CO₂吸收和固存效益'
+                },
+                'biomass': {
+                    colors: ['#8d6e63', '#6d4c41', '#5d4037', '#4e342e', '#3e2723'],
+                    description: '活体植物组织重量分布'
+                },
+                'tree-height': {
+                    colors: ['#ffecb3', '#ffc107', '#ff8f00', '#e65100', '#bf360c'],
+                    description: '不同高度层次的植被分布'
+                }
+            };
+
+            const currentStyle = visualizationStyles[legendType];
+
+            // Update statistics panel with relevant information
+            const statsElements = {
+                'carbon-density': {
+                    label: '总碳存储',
+                    value: '3,247 吨C',
+                    unit: ''
+                },
+                'carbon-benefit': {
+                    label: '年碳效益',
+                    value: '2,156 吨CO₂',
+                    unit: '/年'
+                },
+                'biomass': {
+                    label: '总生物量',
+                    value: '8,943 吨',
+                    unit: ''
+                },
+                'tree-height': {
+                    label: '平均树高',
+                    value: '12.5 米',
+                    unit: ''
+                }
+            };
+
+            // Update the visible statistics
+            const currentStat = statsElements[legendType];
+            if (document.getElementById('total-carbon')) {
+                const labels = document.querySelectorAll('.stat-label');
+                const values = document.querySelectorAll('.stat-value');
+
+                // Update one of the stat items to reflect current legend
+                if (labels[2] && values[2]) {
+                    labels[2].textContent = currentStat.label;
+                    values[2].textContent = currentStat.value + currentStat.unit;
+                }
+            }
+
+            console.log(`地图可视化已更新为: ${currentStyle.description}`);
+        }
+
+        // Initialize legend on page load
+        function initializeLegend() {
+            // Set default legend
+            switchLegend('carbon-density');
+
+            // Add keyboard shortcuts for legend switching
+            document.addEventListener('keydown', function(e) {
+                if (e.altKey) {
+                    switch (e.key) {
+                        case '1':
+                            document.getElementById('legend-type').value = 'carbon-density';
+                            switchLegend('carbon-density');
+                            break;
+                        case '2':
+                            document.getElementById('legend-type').value = 'carbon-benefit';
+                            switchLegend('carbon-benefit');
+                            break;
+                        case '3':
+                            document.getElementById('legend-type').value = 'biomass';
+                            switchLegend('biomass');
+                            break;
+                        case '4':
+                            document.getElementById('legend-type').value = 'tree-height';
+                            switchLegend('tree-height');
+                            break;
+                    }
+                }
+            });
+        }
+
+        // Open layer demonstration page
+        function openLayerDemo() {
+            // Try to open in new tab first
+            const demoWindow = window.open('图层控制演示说明.html', '_blank');
+
+            // If popup blocked or failed, try alternative methods
+            if (!demoWindow || demoWindow.closed || typeof demoWindow.closed == 'undefined') {
+                // Method 1: Create a temporary link and click it
+                const link = document.createElement('a');
+                link.href = '图层控制演示说明.html';
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // If still not working, show modal with instructions
+                setTimeout(() => {
+                    if (!demoWindow || demoWindow.closed) {
+                        showLayerDemoModal();
+                    }
+                }, 500);
+            } else {
+                // Success message
+                updateLayerInfo('图层效果说明页面已在新标签页中打开');
+            }
+        }
+
+        // Show layer demo in modal if popup fails
+        function showLayerDemoModal() {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.8);
+                z-index: 9999;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            `;
+
+            modal.innerHTML = `
+                <div style="
+                    background: white;
+                    padding: 30px;
+                    border-radius: 10px;
+                    max-width: 500px;
+                    text-align: center;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+                ">
+                    <h2 style="color: #2d5a27; margin-bottom: 20px;">
+                        <i class="fas fa-info-circle"></i> 图层控制说明
+                    </h2>
+                    <p style="margin-bottom: 20px; line-height: 1.6;">
+                        浏览器可能阻止了弹出窗口。请点击下方按钮手动打开图层效果说明页面：
+                    </p>
+                    <button onclick="location.href='图层控制演示说明.html'" style="
+                        background: #4a7c59;
+                        color: white;
+                        border: none;
+                        padding: 12px 25px;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 16px;
+                        margin: 10px;
+                    ">
+                        <i class="fas fa-external-link-alt"></i> 打开说明页面
+                    </button>
+                    <button onclick="this.parentElement.parentElement.remove()" style="
+                        background: #ccc;
+                        color: #333;
+                        border: none;
+                        padding: 12px 25px;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 16px;
+                        margin: 10px;
+                    ">
+                        <i class="fas fa-times"></i> 关闭
+                    </button>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            // Auto-remove after 10 seconds
+            setTimeout(() => {
+                if (modal.parentElement) {
+                    modal.remove();
+                }
+            }, 10000);
+        }
+
+        // Modal close functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const modal = document.getElementById('cemeteryModal');
+            const closeBtn = document.querySelector('.close');
+
+            closeBtn.onclick = function() {
+                modal.style.display = 'none';
+            }
+
+            window.onclick = function(event) {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            }
+        });
+
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("页面加载完成，开始初始化...");
+
+            // Initialize legend functionality
+            initializeLegend();
+
+            // Check if Leaflet is loaded
+            if (typeof L !== 'undefined') {
+                console.log("Leaflet库加载成功");
+                initMap();
+            } else {
+                console.log("Leaflet库未加载，使用简单地图");
+                setTimeout(() => {
+                    if (typeof L !== 'undefined') {
+                        initMap();
+                    } else {
+                        createSimpleMap();
+                    }
+                }, 2000);
+            }
+        });
+    </script>
+</body>
+
+</html>
